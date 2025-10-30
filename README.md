@@ -1,53 +1,56 @@
+[中文](./README_CN.md)
 # Media-Codec-Pipeline
-音视频封装、解封装、编解码pipeline
+Audio and video packaging, depackaging, and codec pipeline
 
-* 音视频解封装(MP4、RTSP)、重采样、编解码、封装(MP4)，采用模块化和接口化管理。
-* 音频编解码使用纯软方案。
-* 视频编解码有三种实现：
-  1. FFmpeg硬编解码(HardDecoder.cpp、H264HardEncoder.cpp)，仅支持英伟达显卡，CMakeLists.txt中打开set(FFMPEG_NVIDIA FORCE)。支持软硬编解码自动切换(优先使用硬编解码-不是所有nvidia显卡都支持编解码、不支持则自动切换到软编解码，ffmpeg需要在编译安装的时候添加Nvidia硬编解码功能)。 博客地址：https://blog.csdn.net/weixin_43147845/article/details/136812735
-  2. FFmpeg纯软编解码(SoftDecoder.cpp、H264SoftEncoder.cpp)，CMakeLists.txt中打开set(FFMPEG_SOFT FORCE)，此时代码可以在任何Linux/Windows环境下运行,只需要安装ffmpeg即可。
-  3. 昇腾显卡DVPP V2版本编解码(DVPPDecoder.cpp、H264DVPPEncoder.cpp、dvpp_enc)，CMakeLists.txt中打开set(DVPP_MPI FORCE)。
-* 默认是打开set(FFMPEG_SOFT FORCE)，通过设置宏的方式，使用者可以添加适配任意显卡的代码，只要保证类名和被调用的类方法一致即可，平台扩展性好。
-* 支持格式，视频：H264/H265，音频：AAC。
-* ffmpeg-nvidia不适用jetson，jetson的编解码库和x86不一样。jetson编解码参考：https://github.com/BreakingY/jetpack-dec-enc
-* 昇腾的DVPP有两个版本:V1和V2 ,V1和V2适用不同的平台，请到官网自行查阅，不过昇腾后续的显卡应该都支持V2版本。DVPP视频输入的宽必须是16的整数倍，高必须是2的整数倍，并且DVPP不是所有格式的视频都支持。
-* 支持从MP4、RTSP获取音视频。MP4解封装由FFMPEG完成；RTSP客户端纯C++实现，不依赖任何库，地址：https://github.com/BreakingY/simple-rtsp-client
-* 代码包含四个模块，如下图所示：
+* Audio and video depackaging (MP4, RTSP), resampling, encoding/decoding, packaging (MP4), using modular and interface-based management.
+* Audio encoding and decoding uses a pure software solution.
+* Video encoding and decoding have three implementations:
+  1. FFmpeg hardware codec (HardDecoder.cpp, H264HardEncoder.cpp), only supports NVIDIA GPUs. Use `cmake -DFFMPEG_NVIDIA=ON ..` to support automatic switching between software and hardware codecs (prefer hardware codec; not all NVIDIA GPUs support encoding/decoding, if not supported, automatically switch to software codec. FFmpeg must be compiled and installed with NVIDIA hardware codec support). Blog: https://blog.csdn.net/weixin_43147845/article/details/136812735
+  2. FFmpeg pure software codec (SoftDecoder.cpp, H264SoftEncoder.cpp), `cmake -DFFMPEG_SOFT=ON ..`. This code can run on any Linux/Windows environment, only requires FFmpeg installation.
+  3. Ascend GPU DVPP V2 codec (DVPPDecoder.cpp, H264DVPPEncoder.cpp, dvpp_enc), default uses NPU 0 (MiedaWrapper.h), `cmake -DDVPP_MPI=ON ..`.
+  4. Video_Codec_SDK, using NVIDIA x86 native SDK (https://developer.nvidia.com/video_codec_sdk/downloads/v11). The project uses Video_Codec_SDK_11.0.10, tested with driver version 550.163.01. Files in Nvcodec_utils are extracted from Video_Codec_SDK_11.0.10; not all files are needed, only those used by this project are categorized. Before use, set the encoding method (not all GPUs support hardware encoding, default uses software encoding), default uses GPU 0 (MiedaWrapper.h), requires CUDA installation (version not limited), `cmake -DNVIDIA_SDK_X86=ON ..` (first import environment variables `export PATH=$PATH:/usr/local/cuda/bin` and `export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/cuda/lib64`).
+* Users can add support for any GPU by defining macros, as long as class names and methods are consistent, offering good platform scalability.
+* Supported formats: Video: H264/H265, Audio: AAC.
+* ffmpeg-nvidia is not suitable for Jetson; Jetson's codec library differs from x86. Jetson encoding/decoding reference: https://github.com/BreakingY/jetpack-dec-enc
+* Ascend DVPP has two versions: V1 and V2. V1 and V2 are for different platforms; please check the official site. Future Ascend GPUs should all support V2. DVPP video input width must be a multiple of 16, height a multiple of 2, and not all video formats are supported.
+* Supports fetching audio and video from MP4 and RTSP. MP4 depackaging is done by FFmpeg; RTSP client is implemented in pure C++ without any dependencies, https://github.com/BreakingY/simple-rtsp-client
+* The code includes four modules, as shown below:
 
-  ![未命名绘图](https://github.com/BreakingY/FFmpeg-Media-Codec-Pipeline/assets/99859929/fbde5819-4527-4eec-8b7b-508264efc995)
-* Warpper实现了对四个模块的组合，如下图所示：
-  ![媒体流程](https://github.com/BreakingY/FFmpeg-Media-Codec-Pipeline/assets/99859929/f7fb8e07-ab2a-49c5-88e1-49301b6431bd)
-* 采用模块化和接口化的管理方式，可自行组装扩展形成业务pipeline，比如添加视频处理模块、音频处理模块，对解码后的音视频进行处理，例如，AI检测、语音识别等。
-* 日志使用的spdlog，地址：https://github.com/gabime/spdlog
-* Bitstream：https://github.com/ireader/avcodec
+![1](https://github.com/user-attachments/assets/2dee0b7c-46c1-4161-9de9-3b0c7f270fc7)
+* Wrapper combines the four modules, as shown below:
+![2](https://github.com/user-attachments/assets/39082b4c-cba7-421d-b47e-e319c0d6a10b)
+* Uses modular and interface-based management, allowing users to assemble and extend pipelines, e.g., adding video/audio processing modules to handle decoded media, such as AI detection, speech recognition, etc.
+* Log: https://github.com/gabime/spdlog
+* Bitstream: https://github.com/ireader/avcodec
 
-# 准备
-* ffmpeg版本>=4.x 请根据安装位置修改CMakeLists.txt，把头文件和库路径添加进去。
-* 音频使用fdk-aac编码，确保安装的ffmpeg包含fdk-aac。
-* 测试版本 ffmpeg4.0.5、opencv4.5.1、CANN7.0.0(昇腾SDK)。
-* Windows 软件安装参考：
+# Preparation
+* FFmpeg version == 4.x, please modify CMakeLists.txt according to the installation path, adding headers and library paths.
+* Audio uses fdk-aac encoding, ensure FFmpeg includes fdk-aac.
+* Test versions: FFmpeg 4.0.5, OpenCV 4.5.1, CANN 7.0.0/8.2.RC1 (Ascend SDK), NVIDIA: CUDA 12.4, Driver 550.163.01, Video_Codec_SDK 11.0.10.
+* Windows software installation reference:
   * https://sunkx.blog.csdn.net/article/details/146064215
 
-# 编译
+# Build
+* git clone --recursive https://github.com/BreakingY/Media-Codec-Pipeline.git
 1. Linux
    * mkdir build
    * cd build
-   * cmake ..
+   * cmake -DFFMPEG_SOFT=ON ..
    * make -j
-2. Windows(MinGW + cmake)
+2. Windows (MinGW + cmake)
    * mkdir build
    * cd build
-   * cmake -G "MinGW Makefiles" ..
+   * cmake -G "MinGW Makefiles" -DFFMPEG_SOFT=ON ..
    * mingw32-make -j
-# 测试：
-1. 文件测试：./MediaCodec ../Test/test1.mp4 out.mp4 && ./MediaCodec ../Test/test2.mp4 out.mp4
-2. rtsp测试：./MediaCodec your_rtsp_url out.mp4
-3. 昇腾测试：./MediaCodec ../Test/dvpp_venc.mp4 out.mp4
+
+# Test:
+1. File test: `./MediaCodec ../Test/test1.mp4 out.mp4 && ./MediaCodec ../Test/test2.mp4 out.mp4`
+2. RTSP test: `./MediaCodec your_rtsp_url out.mp4`
+3. Ascend test: `./MediaCodec ../Test/dvpp_venc.mp4 out.mp4`
 
 # TODO
-* 解除DVPP视频宽高的限制
+* Remove DVPP video width/height limitations
+* Optimize NVIDIA using CUDA streams
 
-# 技术交流
+# Technical Contact
 * kxsun617@163.com
-
-

@@ -7,7 +7,7 @@ static std::atomic<int32_t> channel_id = {-1};
 #define CHECK_ACL(ret) \
     do { \
         if ((ret) != ACL_SUCCESS) { \
-            fprintf(stderr, "Error: ACL returned %d in file %s at line %d\n", \
+            fprintf(stderr, "Error: ACL returned %0x in file %s at line %d\n", \
                     (ret), __FILE__, __LINE__); \
             exit(1); \
         } \
@@ -15,7 +15,7 @@ static std::atomic<int32_t> channel_id = {-1};
 #define CHECK_DVPP_MPI(ret) \
     do { \
         if ((ret) != HI_SUCCESS) { \
-            fprintf(stderr, "Error: ACL DVPP MPI returned %d in file %s at line %d\n", \
+            fprintf(stderr, "Error: ACL DVPP MPI returned %0x in file %s at line %d\n", \
                     (ret), __FILE__, __LINE__); \
             exit(1); \
         } \
@@ -115,7 +115,7 @@ void vencStreamOut(uint32_t channelId, void* buffer, void *arg){
             self->time_pre_ = self->time_now_;
             self->time_ts_accum_ = 0;
         }
-        uint64_t duration = = std::chrono::duration_cast<std::chrono::milliseconds>(self->time_now_ - self->time_pre_).count();
+        uint64_t duration = std::chrono::duration_cast<std::chrono::milliseconds>(self->time_now_ - self->time_pre_).count();
         self->time_ts_accum_ += duration;
         if (self->callback_) {
             self->callback_->OnVideoEncData(self->image_ptr_, data_len, self->time_ts_accum_);
@@ -155,6 +155,7 @@ void HardVideoEncoder::InitEncParams(VencParam* encParam)
 int HardVideoEncoder::Init(cv::Mat bgr_frame, int fps)
 {
     CHECK_ACL(aclrtSetDevice(device_id_));
+    CHECK_DVPP_MPI(hi_mpi_sys_init());
     width_ = bgr_frame.cols;
     height_ = bgr_frame.rows;
     fps_ = fps;

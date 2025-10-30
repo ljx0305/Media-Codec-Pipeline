@@ -6,7 +6,7 @@ static std::atomic<int32_t> channel_id = {-1};
 #define CHECK_ACL(ret) \
     do { \
         if ((ret) != ACL_SUCCESS) { \
-            fprintf(stderr, "Error: ACL returned %d in file %s at line %d\n", \
+            fprintf(stderr, "Error: ACL returned %0x in file %s at line %d\n", \
                     (ret), __FILE__, __LINE__); \
             exit(1); \
         } \
@@ -14,7 +14,7 @@ static std::atomic<int32_t> channel_id = {-1};
 #define CHECK_DVPP_MPI(ret) \
     do { \
         if ((ret) != HI_SUCCESS) { \
-            fprintf(stderr, "Error: ACL DVPP MPI returned %d in file %s at line %d\n", \
+            fprintf(stderr, "Error: ACL DVPP MPI returned %0x in file %s at line %d\n", \
                     (ret), __FILE__, __LINE__); \
             exit(1); \
         } \
@@ -82,6 +82,7 @@ void HardVideoDecoder::Init(int32_t device_id, int width, int height){
     width_ = width;
     height_ = height;
     CHECK_ACL(aclrtSetDevice(device_id_));
+    CHECK_DVPP_MPI(hi_mpi_sys_init());
     chn_attr_.mode = HI_VDEC_SEND_MODE_FRAME; // Only support frame mode
     chn_attr_.pic_width = width;
     chn_attr_.pic_height = height;
@@ -291,7 +292,7 @@ void *HardVideoDecoder::GetPic(void *arg){
                     if (!self->time_inited_) {
                         self->time_inited_ = 1;
                         self->time_now_ = std::chrono::steady_clock::now();
-                        self->time_pre_ = time_now_;
+                        self->time_pre_ = self->time_now_;
                     } else {
                         self->time_now_ = std::chrono::steady_clock::now();
                         long tmp_time = std::chrono::duration_cast<std::chrono::milliseconds>(self->time_now_ - self->time_pre_).count();
